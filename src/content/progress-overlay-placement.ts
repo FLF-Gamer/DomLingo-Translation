@@ -5,12 +5,44 @@ interface Point {
 
 export const OVERLAY_INSET = 8;
 const DRAG_THRESHOLD = 5;
+const interactive =
+  'button, a[href], input:not([type=hidden]), textarea, select, iframe, [role=button], [role=textbox]';
 const arrowSteps: Readonly<Record<string, Point | undefined>> = {
   ArrowLeft: { x: -16, y: 0 },
   ArrowRight: { x: 16, y: 0 },
   ArrowUp: { x: 0, y: -16 },
   ArrowDown: { x: 0, y: 16 },
 };
+
+function bottomClearance(panel: HTMLElement, viewport: HTMLElement): number {
+  const doc = panel.ownerDocument;
+  const view = doc.defaultView!;
+  const { left, right, width, height } = panel.getBoundingClientRect();
+  const limit = viewport.clientHeight;
+  const bottom = limit - OVERLAY_INSET;
+  const seen = new Set<Element>();
+  let clearance = OVERLAY_INSET;
+  for (const x of [right - 3, left + width / 2, left + 3]) {
+    for (const y of [bottom - 3, bottom - height + 3]) {
+      for (const hit of doc.elementsFromPoint(x, y)) {
+        for (
+          let el: Element | null = hit;
+          el && el !== viewport && !seen.has(el);
+          el = el.parentElement
+        ) {
+          seen.add(el);
+          if (view.getComputedStyle(el).position !== 'fixed') continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.top < limit / 2 || rect.top < height + 2 * OVERLAY_INSET) continue;
+          if (el.matches(interactive) || el.querySelector(interactive)) {
+            clearance = Math.max(clearance, Math.ceil(limit - rect.top) + OVERLAY_INSET);
+          }
+        }
+      }
+    }
+  }
+  return clearance;
+}
 
 export class ProgressOverlayPlacement {
   private position: Point | undefined;
@@ -22,6 +54,7 @@ export class ProgressOverlayPlacement {
     const listeners = new view.AbortController();
     const options = { signal: listeners.signal };
     let observer: ResizeObserver | undefined;
+    let layoutFrame: number | undefined;
     let press: { id: number; start: Point; offset: Point; dragged: boolean } | undefined;
     let suppressClick = false;
 
@@ -48,9 +81,23 @@ export class ProgressOverlayPlacement {
       this.position = constrain(point);
       display(this.position);
     };
+    const fitDefault = () => {
+      if (this.position || layoutFrame !== undefined || typeof doc.elementsFromPoint !== 'function')
+        return;
+      layoutFrame = view.requestAnimationFrame(() => {
+        layoutFrame = undefined;
+        if (this.position || !panel.isConnected) return;
+        const inset = bottomClearance(panel, viewport);
+        if (inset === OVERLAY_INSET) panel.style.removeProperty('bottom');
+        else panel.style.bottom = `${inset}px`;
+      });
+    };
     if (this.position) {
       watchSize();
       refit();
+    } else {
+      fitDefault();
+      view.addEventListener('resize', fitDefault, options);
     }
 
     handle.addEventListener(
@@ -119,6 +166,7 @@ export class ProgressOverlayPlacement {
     );
     return () => {
       observer?.disconnect();
+      if (layoutFrame !== undefined) view.cancelAnimationFrame(layoutFrame);
       listeners.abort();
     };
   }

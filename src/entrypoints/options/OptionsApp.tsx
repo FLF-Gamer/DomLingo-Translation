@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   listGrantedEndpointPermissions,
@@ -11,6 +11,7 @@ import { validateProviderEndpoint } from '../../providers/endpoint';
 import { getProviderPreset, PROVIDER_PRESETS } from '../../providers/presets';
 import type { ProviderPresetId, ProviderTestResponse } from '../../providers/types';
 import { PRODUCT_FULL_NAME } from '../../shared/product';
+import { InterfaceIcon } from '../../shared/InterfaceIcon';
 import {
   clearApiKey,
   getApiKey,
@@ -29,15 +30,16 @@ import {
   TRANSLATION_CONCURRENCY,
 } from '../../translation/concurrency';
 
+type ConnectionField = 'endpoint' | 'model' | 'apiKey';
 type FormStatus =
   | { tone: 'idle'; message: string }
   | { tone: 'busy'; message: string }
   | { tone: 'success'; message: string }
-  | { tone: 'error'; message: string };
+  | { tone: 'error'; message: string; field?: ConnectionField };
 
 const INITIAL_STATUS: FormStatus = {
   tone: 'idle',
-  message: '保存前会申请精确 API 域名权限并测试连接。',
+  message: '',
 };
 
 export function OptionsApp() {
@@ -48,7 +50,29 @@ export function OptionsApp() {
   const [revokingPermission, setRevokingPermission] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<FormStatus>(INITIAL_STATUS);
+  const formRef = useRef<HTMLFormElement>(null);
   const preset = useMemo(() => getProviderPreset(settings.providerId), [settings.providerId]);
+  const invalidField = status.tone === 'error' ? status.field : undefined;
+
+  const reportFieldError = (field: ConnectionField, message: string) => {
+    setStatus({ tone: 'error', field, message });
+    const input = formRef.current?.elements.namedItem(field);
+    if (input instanceof HTMLInputElement) input.focus();
+  };
+
+  const fieldError = (field: ConnectionField) =>
+    invalidField === field ? (
+      <span className="field-error" id={`${field}-error`} role="alert">
+        {status.message}
+      </span>
+    ) : null;
+
+  const fieldProps = (field: ConnectionField, helpId?: string) => ({
+    name: field,
+    'aria-invalid': invalidField === field || undefined,
+    'aria-describedby':
+      [invalidField === field && `${field}-error`, helpId].filter(Boolean).join(' ') || undefined,
+  });
 
   useEffect(() => {
     void Promise.all([loadSyncedSettings(), listGrantedEndpointPermissions()])
@@ -103,18 +127,18 @@ export function OptionsApp() {
   const testAndSave = async () => {
     const validation = validateProviderEndpoint(settings.endpoint);
     if (!validation.ok) {
-      setStatus({ tone: 'error', message: validation.message });
+      reportFieldError('endpoint', validation.message);
       return;
     }
 
     if (!settings.model.trim()) {
-      setStatus({ tone: 'error', message: '请输入模型名称。' });
+      reportFieldError('model', '请输入模型名称。');
       return;
     }
 
     const enteredApiKey = apiKey.trim();
     if (preset.apiKeyRequired && !enteredApiKey && !hasSavedApiKey) {
-      setStatus({ tone: 'error', message: '该服务需要 API Key。' });
+      reportFieldError('apiKey', '该服务需要 API Key。');
       return;
     }
 
@@ -213,26 +237,30 @@ export function OptionsApp() {
   return (
     <main className="options-shell">
       <header>
-        <p className="eyebrow">{PRODUCT_FULL_NAME}</p>
-        <h1>设置</h1>
-        <p className="intro">配置你自己的模型服务。DomLingo 不设置请求中转服务器。</p>
+        <p className="eyebrow">
+          <img src="/icons/icon-48.png" width="22" height="22" alt="" />
+          {PRODUCT_FULL_NAME}
+        </p>
+        <h1>翻译设置</h1>
+        <p className="intro">使用自己的模型翻译，请求不经过 DomLingo 服务器。</p>
       </header>
 
       <section className="settings-card" aria-labelledby="provider-heading">
         <div className="section-heading">
-          <p className="section-index">01</p>
+          <InterfaceIcon name="sliders" />
           <h2 id="provider-heading">翻译服务</h2>
           <p>兼容 Chat Completions 协议</p>
         </div>
 
         <form
           className="settings-form"
+          ref={formRef}
           onSubmit={(event) => {
             event.preventDefault();
             void testAndSave();
           }}
         >
-          <label>
+          <label className="field-provider">
             <span>服务预设</span>
             <select
               value={settings.providerId}
@@ -247,22 +275,33 @@ export function OptionsApp() {
             </select>
           </label>
 
-          <label>
-            <span>API 地址</span>
+          <label className="field-endpoint">
+            <span id="endpoint-label">API 地址</span>
             <input
+              {...fieldProps('endpoint')}
+              aria-labelledby="endpoint-label"
               type="url"
               value={settings.endpoint}
               disabled={loading}
               placeholder="https://api.example.com/v1/chat/completions"
               spellCheck={false}
+              onInvalid={(event) => {
+                const result = validateProviderEndpoint(event.currentTarget.value);
+                if (!result.ok) {
+                  event.preventDefault();
+                  reportFieldError('endpoint', result.message);
+                }
+              }}
               onChange={(event) => updateField('endpoint', event.target.value)}
             />
+            {fieldError('endpoint')}
           </label>
 
           <div className="credential-field">
             <label>
               <span>API Key {preset.apiKeyRequired ? '' : '（可选）'}</span>
               <input
+                {...fieldProps('apiKey', 'api-key-help')}
                 type="password"
                 value={apiKey}
                 disabled={loading}
@@ -274,14 +313,18 @@ export function OptionsApp() {
                       ? '输入 API Key'
                       : '本地服务可以留空'
                 }
-                onChange={(event) => setApiKey(event.target.value)}
+                onChange={(event) => {
+                  setApiKey(event.target.value);
+                  setStatus(INITIAL_STATUS);
+                }}
               />
             </label>
+            {fieldError('apiKey')}
             <div className="credential-help">
-              <small>
+              <small id="api-key-help">
                 {hasSavedApiKey
-                  ? '已使用本设备不可导出的密钥加密保存；留空会继续使用已保存的 Key。'
-                  : '保存后使用本设备不可导出的密钥加密，明文只在受信任会话中使用。'}
+                  ? '已在本机加密保存；留空会沿用现有 Key。'
+                  : 'API Key 加密保存在本机，不随浏览器同步。'}
               </small>
               {hasSavedApiKey ? (
                 <button
@@ -295,9 +338,11 @@ export function OptionsApp() {
             </div>
           </div>
 
-          <label>
-            <span>模型名称</span>
+          <label className="field-model">
+            <span id="model-label">模型名称</span>
             <input
+              {...fieldProps('model', 'model-help')}
+              aria-labelledby="model-label"
               type="text"
               value={settings.model}
               disabled={loading}
@@ -305,7 +350,8 @@ export function OptionsApp() {
               spellCheck={false}
               onChange={(event) => updateField('model', event.target.value)}
             />
-            <small>
+            {fieldError('model')}
+            <small id="model-help">
               当前结构化输出：
               {settings.structuredOutputMode === 'json-schema'
                 ? 'JSON Schema'
@@ -316,9 +362,11 @@ export function OptionsApp() {
             </small>
           </label>
 
-          <label>
-            <span>并发请求数</span>
+          <label className="field-concurrency">
+            <span id="concurrency-label">并发请求数</span>
             <input
+              aria-labelledby="concurrency-label"
+              aria-describedby="concurrency-help"
               type="number"
               min={TRANSLATION_CONCURRENCY.min}
               step={1}
@@ -334,7 +382,7 @@ export function OptionsApp() {
                 )
               }
             />
-            <small>
+            <small id="concurrency-help">
               默认 {TRANSLATION_CONCURRENCY.default}，最少 {TRANSLATION_CONCURRENCY.min}
               ，不设上限；遇到服务限流时可调低。
             </small>
@@ -361,9 +409,11 @@ export function OptionsApp() {
             ) : null}
           </div>
 
-          <p className={`form-status form-status--${status.tone}`} role="status">
-            {status.message}
-          </p>
+          {!invalidField && (
+            <p className={`form-status form-status--${status.tone}`} role="status">
+              {status.message}
+            </p>
+          )}
         </form>
       </section>
 
@@ -391,7 +441,7 @@ export function OptionsApp() {
               ))}
             </ul>
           ) : (
-            <p>尚未授权任何模型 API 域名。</p>
+            <p>暂无已授权域名。</p>
           )}
         </div>
       </section>

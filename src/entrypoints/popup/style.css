@@ -1,16 +1,11 @@
+@import '../../shared/reading-theme.css';
+
 :root {
   width: 268px;
   max-width: 100%;
-  color: #172033;
-  background: #fff;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+  color: var(--dl-ink);
+  background: var(--dl-paper);
+  font-family: var(--dl-font);
   font-synthesis: none;
 }
 
@@ -24,6 +19,10 @@ body {
 
 #root {
   max-height: clamp(14rem, 65vh, 20rem);
+}
+
+#root,
+.popup-content {
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -33,16 +32,31 @@ button {
 }
 
 .popup-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.popup-header,
+.actions,
+.popup-content {
+  padding-inline: 11px;
+}
+
+.popup-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
   gap: 8px;
-  padding: 10px 12px 8px;
+  padding-bottom: 5px;
 }
 
 .popup-header {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .popup-header > div,
@@ -60,11 +74,12 @@ button {
 .popup-header h1 {
   font-size: 14px;
   line-height: 18px;
+  font-weight: 650;
 }
 
 .popup-header p,
 .status-card p {
-  color: #667085;
+  color: var(--dl-muted);
   font-size: 12px;
   line-height: 16px;
 }
@@ -73,6 +88,8 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 11px;
+  line-height: 15px;
 }
 
 .brand-mark {
@@ -89,28 +106,30 @@ button {
   gap: 7px;
   font-size: 12px;
   line-height: 16px;
+  --status-ink: var(--dl-accent);
 }
 
-.status-card--scanning .status-dot,
-.status-card--translating .status-dot {
-  background: #4f46e5;
-  box-shadow: 0 0 0 3px #e0e7ff;
+.status-card--completed {
+  --status-ink: var(--dl-good);
 }
 
-.status-card--error .status-dot {
-  background: #dc2626;
-  box-shadow: 0 0 0 3px #fee2e2;
+.status-card--error {
+  --status-ink: var(--dl-bad);
 }
 
-.status-card--stopped .status-dot {
-  background: #d97706;
-  box-shadow: 0 0 0 3px #fef3c7;
+.status-card--partial {
+  --status-ink: var(--dl-warn);
+}
+
+.status-card--stopped {
+  --status-ink: var(--dl-muted);
 }
 
 .status-card strong {
   display: block;
   margin-bottom: 2px;
   font-weight: 600;
+  color: var(--status-ink);
 }
 
 .status-dot {
@@ -119,15 +138,20 @@ button {
   margin-top: 5px;
   margin-left: 2px;
   border-radius: 50%;
-  background: #16a34a;
-  box-shadow: 0 0 0 3px #dcfce7;
+  background: var(--status-ink);
+}
+
+.status-card--partial .status-dot,
+.status-card--error .status-dot {
+  border-radius: 1px;
+  transform: rotate(45deg);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .primary-button,
@@ -136,8 +160,9 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 28px;
-  padding: 4px 7px;
+  min-height: 26px;
+  padding: 3px 6px;
+  gap: 4px;
   border: 0;
   border-radius: 6px;
   font-size: 12px;
@@ -145,30 +170,42 @@ button {
   cursor: pointer;
 }
 
+.actions .interface-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
 .primary-button {
-  padding-inline: 10px;
-  color: #fff;
-  background: #4f46e5;
+  padding-inline: 6px;
+  color: var(--dl-on-primary);
+  background: var(--dl-primary);
   font-weight: 600;
 }
 
 .primary-button:not(:disabled):hover {
-  background: #4338ca;
+  background: var(--dl-primary-hover);
 }
 
-.primary-button--stop,
+.primary-button--stop {
+  color: var(--dl-ink);
+  background: var(--dl-inset);
+}
+
 .primary-button--stop:not(:disabled):hover {
-  background: #b42318;
+  background: var(--dl-line);
 }
 
 .secondary-button {
-  color: #344054;
+  padding-inline: 4px;
+  color: var(--dl-muted);
   background: transparent;
 }
 
 .secondary-button:not(:disabled):hover,
 .settings-button:hover {
-  background: #f2f3f7;
+  color: var(--dl-ink);
+  background: var(--dl-inset);
 }
 
 .pdf-button {
@@ -178,13 +215,13 @@ button {
 .primary-button:disabled,
 .secondary-button:disabled {
   cursor: not-allowed;
-  opacity: 0.48;
+  opacity: 0.55;
 }
 
 .token-usage {
   min-width: 0;
   padding-top: 7px;
-  border-top: 1px solid #e3e7ef;
+  border-top: 1px solid var(--dl-line);
   font-size: 12px;
   line-height: 16px;
 }
@@ -204,6 +241,7 @@ button {
 
 .token-usage-heading h2 {
   font-size: 12px;
+  font-weight: 650;
 }
 
 .token-usage-heading h3 {
@@ -213,13 +251,15 @@ button {
 
 .token-usage-heading span {
   flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .token-usage-heading span,
 .token-metrics dt,
 .token-metrics small,
 .token-usage p {
-  color: #667085;
+  color: var(--dl-muted);
 }
 
 .token-usage p {
@@ -229,19 +269,40 @@ button {
 .token-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin: 5px 0 0;
+  gap: 0;
+  margin: 6px 0 1px;
+  padding: 2px 0;
 }
 
 .token-metrics > div {
   min-width: 0;
+  padding-inline: 9px 3px;
+}
+
+.token-metrics > div:first-child {
+  padding-inline-start: 0;
+}
+
+.token-metrics > div + div {
+  border-inline-start: 1px solid var(--dl-line);
+}
+
+.token-metrics dt {
+  line-height: 14px;
+  font-size: 11px;
+}
+
+.token-metrics > div:first-child dd {
+  color: var(--dl-ink);
+  font-size: 16px;
+  font-weight: 680;
 }
 
 .token-metrics dd {
   margin-top: 1px;
   white-space: nowrap;
   font-size: 14px;
-  line-height: 18px;
+  line-height: 20px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -257,11 +318,38 @@ button {
 }
 
 .token-usage summary {
-  margin-top: 2px;
-  padding-block: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  margin-top: 1px;
   width: fit-content;
-  color: #4338ca;
+  list-style: none;
+  color: var(--dl-muted);
   cursor: pointer;
+}
+
+.token-usage summary::-webkit-details-marker {
+  display: none;
+}
+
+.token-usage summary::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  margin-inline: 2px;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+
+.token-usage details[open] > summary::before {
+  transform: rotate(135deg);
+  color: var(--dl-accent);
+}
+
+.token-usage summary:hover {
+  color: var(--dl-ink);
 }
 
 .token-providers {
@@ -274,14 +362,18 @@ button {
 
 .token-providers li {
   padding-top: 6px;
-  border-top: 1px solid #e3e7ef;
+  border-top: 1px solid var(--dl-line);
+}
+
+.token-providers .token-metrics {
+  background: transparent;
 }
 
 .settings-button {
   flex: 0 0 28px;
   margin-inline-start: auto;
   padding: 0;
-  color: #515b70;
+  color: var(--dl-muted);
   background: transparent;
 }
 
@@ -289,6 +381,6 @@ button {
 .settings-button:focus-visible,
 .primary-button:focus-visible,
 .secondary-button:focus-visible {
-  outline: 3px solid #c7d2fe;
+  outline: 2px solid var(--dl-focus);
   outline-offset: 2px;
 }

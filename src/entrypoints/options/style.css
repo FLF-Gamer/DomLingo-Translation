@@ -1,14 +1,9 @@
+@import '../../shared/reading-theme.css';
+
 :root {
-  color: #182230;
-  background: #f7f8fb;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+  color: var(--dl-ink);
+  background: var(--dl-canvas);
+  font-family: var(--dl-font);
   font-synthesis: none;
 }
 
@@ -27,32 +22,36 @@ select {
 }
 
 .options-shell {
-  width: min(880px, calc(100% - 40px));
+  width: min(720px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 56px 0 72px;
+  padding: clamp(24px, 4vw, 48px) 0 40px;
+}
+
+.options-shell > header {
+  padding-bottom: 22px;
 }
 
 .eyebrow,
 .intro,
-.section-index,
 .notice-card p,
 .section-heading p,
 .form-status {
   margin: 0;
 }
 
-.eyebrow,
-.section-index {
-  color: #4f46e5;
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dl-ink);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 h1 {
-  margin: 8px 0 12px;
-  font-size: 36px;
+  margin: 12px 0 4px;
+  font-size: 28px;
+  line-height: 1.25;
   letter-spacing: -0.03em;
 }
 
@@ -60,71 +59,140 @@ h1 {
 .notice-card p,
 .section-heading p,
 small {
-  color: #667085;
+  color: var(--dl-muted);
+  font-size: 13px;
   line-height: 1.65;
 }
 
 .settings-card,
 .notice-card {
-  margin-top: 28px;
-  padding: 26px;
-  border: 1px solid #e1e5ec;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 12px 36px rgb(16 24 40 / 6%);
+  min-width: 0;
 }
 
 .settings-card {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 36px;
+  padding: 21px 24px 18px;
+  border: 1px solid var(--dl-line);
+  border-radius: 10px;
+  background: var(--dl-paper);
+}
+
+.notice-card {
+  margin-top: 24px;
+  padding: 0 4px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  padding-bottom: 14px;
+  border-block-end: 1px solid var(--dl-line);
+}
+
+.section-heading .interface-icon {
+  flex: none;
+  color: var(--dl-muted);
+  width: 16px;
+  height: 16px;
+}
+
+.section-heading p {
+  margin-inline-start: auto;
+  font-size: 12px;
 }
 
 h2 {
-  margin: 6px 0 8px;
-  font-size: 18px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
 }
 
 .settings-form {
   display: grid;
-  gap: 18px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 17px 16px;
+  padding-block-start: 18px;
+}
+
+.settings-form > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.field-provider {
+  grid-column: span 4;
+}
+
+.field-endpoint {
+  grid-column: span 8;
+}
+
+.field-model {
+  grid-column: span 7;
+}
+
+.field-concurrency {
+  grid-column: span 5;
 }
 
 .settings-form label,
 .credential-field {
   display: grid;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 650;
+  align-content: start;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .credential-field label {
   display: grid;
-  gap: 7px;
+  gap: 5px;
 }
 
 .settings-form input,
 .settings-form select {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #cfd5df;
-  border-radius: 10px;
-  color: #182230;
-  background: #fff;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--dl-control-line);
+  border-radius: 6px;
+  color: var(--dl-ink);
+  background: var(--dl-paper);
+  font-weight: 400;
   outline: none;
+}
+
+.settings-form input::placeholder {
+  color: var(--dl-muted);
+  opacity: 1;
 }
 
 .settings-form input:focus,
 .settings-form select:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgb(99 102 241 / 14%);
+  outline: 2px solid var(--dl-focus);
+  outline-offset: 2px;
+}
+
+.settings-form input[aria-invalid='true'] {
+  border-color: var(--dl-bad);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--dl-bad);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .settings-form .settings-check {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  min-height: 24px;
+  font-weight: 500;
 }
 
 .settings-check input[type='checkbox'] {
@@ -132,7 +200,7 @@ h2 {
   height: 16px;
   min-height: 0;
   margin: 0;
-  accent-color: #4f46e5;
+  accent-color: var(--dl-primary);
 }
 
 .settings-form input:disabled,
@@ -158,7 +226,7 @@ small {
   flex: none;
   padding: 0;
   border: 0;
-  color: #b42318;
+  color: var(--dl-bad);
   background: transparent;
   cursor: pointer;
   font-size: 12px;
@@ -172,68 +240,89 @@ small {
 .form-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  border-block-start: 1px solid var(--dl-line);
+  padding-block-start: 16px;
 }
 
 .form-actions button {
-  min-height: 42px;
-  padding: 0 18px;
+  min-height: 36px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 10px;
-  color: #fff;
-  background: #4f46e5;
+  border-radius: 6px;
+  color: var(--dl-on-primary);
+  background: var(--dl-primary);
   cursor: pointer;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .form-actions button:hover:not(:disabled) {
-  background: #4338ca;
+  background: var(--dl-primary-hover);
 }
 
 .form-actions a {
-  color: #4f46e5;
+  color: var(--dl-muted);
   font-size: 13px;
-  font-weight: 650;
-  text-decoration: none;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.form-actions a:hover {
+  color: var(--dl-ink);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--dl-focus);
+  outline-offset: 2px;
 }
 
 .form-status {
-  padding: 11px 12px;
-  border-radius: 10px;
-  color: #475467;
-  background: #f2f4f7;
-  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  color: var(--dl-muted);
+  background: var(--dl-inset);
+  font-size: 12px;
   line-height: 1.5;
 }
 
+.form-status--idle {
+  display: none;
+  padding: 0;
+  background: transparent;
+}
+
 .form-status--busy {
-  color: #3730a3;
-  background: #eef2ff;
+  color: var(--dl-ink);
+  background: var(--dl-inset);
 }
 
 .form-status--success {
-  color: #166534;
-  background: #ecfdf3;
+  color: var(--dl-good);
+  background: var(--dl-good-wash);
 }
 
 .form-status--error {
-  color: #b42318;
-  background: #fef3f2;
+  color: var(--dl-bad);
+  background: var(--dl-bad-wash);
 }
 
 .notice-card h2 {
-  margin-bottom: 8px;
+  margin-bottom: 9px;
+  font-size: 14px;
 }
 
 .permission-list {
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid #eaecf0;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dl-line);
 }
 
 .permission-list h3 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .permission-list ul {
@@ -250,24 +339,23 @@ small {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  background: #f8fafc;
+  padding: 4px 0;
+  flex-wrap: wrap;
 }
 
 .permission-list code {
   overflow-wrap: anywhere;
-  color: #344054;
+  color: var(--dl-ink);
   font-size: 12px;
 }
 
 .permission-list button {
   flex: none;
   padding: 5px 9px;
-  border: 1px solid #fda29b;
-  border-radius: 7px;
-  color: #b42318;
-  background: #fff;
+  border: 1px solid var(--dl-control-line);
+  border-radius: 5px;
+  color: var(--dl-bad);
+  background: var(--dl-paper);
   cursor: pointer;
   font-size: 12px;
   font-weight: 650;
@@ -278,24 +366,56 @@ small {
   opacity: 0.6;
 }
 
-@media (max-width: 680px) {
+@media (min-width: 920px) {
   .options-shell {
-    padding: 32px 0 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(202px, 23%);
+    gap: 0 28px;
+    align-items: start;
+    width: min(1024px, calc(100% - 72px));
+  }
+
+  .options-shell > header {
+    grid-column: 1 / -1;
+  }
+
+  .notice-card {
+    margin: 0;
+    padding: 20px 0 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .options-shell {
+    width: calc(100% - 24px);
+    padding: 20px 0 32px;
   }
 
   .settings-card {
-    grid-template-columns: 1fr;
-    gap: 24px;
+    padding: 16px;
   }
 
-  .form-actions {
-    align-items: flex-start;
-    flex-direction: column;
+  .notice-card {
+    padding: 0 5px;
+  }
+
+  .settings-form {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-form > * {
+    grid-column: 1;
+  }
+
+  .form-actions,
+  .credential-help,
+  .permission-list li {
+    flex-wrap: wrap;
   }
 
   .credential-help,
   .permission-list li {
     align-items: flex-start;
-    flex-direction: column;
+    gap: 5px 12px;
   }
 }

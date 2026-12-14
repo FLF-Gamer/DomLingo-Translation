@@ -7,6 +7,7 @@ test('the native toolbar popup stays compact as token usage changes', async () =
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     viewport: null,
+    ignoreDefaultArgs: ['--hide-scrollbars'],
     args: [
       '--window-size=1152,850',
       `--disable-extensions-except=${extension}`,
@@ -29,6 +30,8 @@ test('the native toolbar popup stays compact as token usage changes', async () =
         if (!popup) return null;
         const doc = popup.document;
         const root = doc.getElementById('root')!;
+        const content = doc.querySelector('.popup-content');
+        if (!content) return null;
         const settings = doc.querySelector('.settings-button')?.getBoundingClientRect();
         const primary = doc.querySelector('.primary-button')?.getBoundingClientRect();
         const actions = [...doc.querySelectorAll('.actions > button')].map((button) =>
@@ -48,10 +51,13 @@ test('the native toolbar popup stays compact as token usage changes', async () =
             primary.height >= 24 &&
             primary.height <= 30,
           oneRow: actions.length === 3 && actions.every((button) => button.top === primary?.top),
+          buttonPositions: actions.map(({ x, y, width, height }) => [x, y, width, height]),
+          scrollable: content.scrollHeight > content.clientHeight,
           tutorialVisible: /右键|点击“翻译当前页面”开始/.test(doc.body.innerText),
           fitsWidth:
             doc.documentElement.scrollWidth <= popup.innerWidth &&
-            root.scrollWidth <= root.clientWidth,
+            root.scrollWidth <= root.clientWidth &&
+            content.scrollWidth <= content.clientWidth,
           settingsVisible:
             !!settings && settings.top >= -1 && settings.bottom <= popup.innerHeight + 1,
           lastProviderVisible:
@@ -91,21 +97,30 @@ test('the native toolbar popup stays compact as token usage changes', async () =
       total: '3.96万',
       exactTotal: '39,600 Token',
     });
-    await seed({ deepseek: record, custom: record });
+    const buttonPositions = (await measure())!.buttonPositions;
+    const expanded = {
+      ...compact,
+      buttonPositions,
+      details: true,
+      settingsVisible: true,
+    };
     await inspector.evaluate(() =>
       chrome.extension.getViews({ type: 'popup' })[0]!.document.querySelector('summary')!.click(),
     );
-    await expect.poll(measure).toMatchObject({ ...compact, total: '7.92万', details: true });
+    await expect.poll(measure).toMatchObject({ ...expanded, total: '3.96万' });
+    await seed({ deepseek: record, custom: record });
+    await expect.poll(measure).toMatchObject({ ...expanded, total: '7.92万', scrollable: true });
     await inspector.evaluate(() => {
       const doc = chrome.extension.getViews({ type: 'popup' })[0]!.document;
       doc.querySelector('.token-providers li:last-child')!.scrollIntoView({ block: 'end' });
     });
-    await expect
-      .poll(measure)
-      .toMatchObject({ ...compact, lastProviderVisible: true, details: true });
+    await expect.poll(measure).toMatchObject({ ...expanded, lastProviderVisible: true });
     await inspector.evaluate(() =>
       chrome.extension.getViews({ type: 'popup' })[0]!.document.querySelector('summary')!.click(),
     );
+    await expect
+      .poll(measure)
+      .toMatchObject({ ...collapsed, buttonPositions, details: false, scrollable: false });
     await seed({
       deepseek: {
         requests: 1,
