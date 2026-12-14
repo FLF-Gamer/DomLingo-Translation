@@ -70,6 +70,8 @@ describe('TranslationProgressOverlay', () => {
     });
 
     const retryButton = shadow().querySelector<HTMLButtonElement>('button[data-action="retry"]');
+    expect(shadow().querySelector('.status-toggle')).toHaveAttribute('data-phase', 'partial');
+    expect(shadow().querySelector('.status-toggle strong')).toHaveTextContent('部分未译');
     expect(retryButton?.hidden).toBe(false);
     expect(retryButton?.textContent).toBe('重试 2');
     expect(retryButton).toHaveAccessibleName('重试失败内容（2）');
@@ -93,6 +95,10 @@ describe('TranslationProgressOverlay', () => {
     overlay.update(running);
     const button = (selector: string) => shadow().querySelector<HTMLButtonElement>(selector)!;
     const toggle = button('.status-toggle');
+    expect(toggle).toHaveAttribute('data-phase', 'translating');
+    const track = shadow().querySelector('[role=progressbar]')!;
+    expect(track).toHaveAccessibleName('翻译进度');
+    expect(track).toHaveAttribute('aria-valuenow', '40');
     const details = shadow().getElementById(toggle.getAttribute('aria-controls')!)!;
     expect(shadow().querySelector('.count')).toHaveTextContent('4/10');
     expect(details.hidden).toBe(true);
@@ -106,6 +112,7 @@ describe('TranslationProgressOverlay', () => {
     toggle.click();
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     overlay.update({ ...running, translated: 5, message: '正在翻译 5 / 10…' });
+    expect(track).toHaveAttribute('aria-valuenow', '50');
     expect(details.hidden).toBe(false);
     expect(details).toHaveTextContent('正在翻译 5 / 10…');
     toggle.click();
@@ -116,12 +123,14 @@ describe('TranslationProgressOverlay', () => {
       message: '服务限流。',
     };
     overlay.update(error);
+    expect(toggle).toHaveAttribute('data-phase', 'error');
     expect(details.hidden).toBe(false);
     expect(details).toHaveTextContent('服务限流。');
     toggle.click();
     overlay.update(error);
     expect(details.hidden).toBe(true);
     overlay.update({ ...running, state: 'completed', watchingChanges: true, translated: 10 });
+    expect(toggle).toHaveAttribute('data-phase', 'completed');
     expect(button('[data-action="stop"]')).toHaveAccessibleName('停止自动补译');
     expect(shadow().querySelector<HTMLElement>('.track')!.hidden).toBe(true);
   });

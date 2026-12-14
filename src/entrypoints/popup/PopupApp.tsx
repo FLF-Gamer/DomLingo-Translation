@@ -6,6 +6,7 @@ import type {
   TranslationControlResponse,
 } from '../../messaging/protocol';
 import { PRODUCT_FULL_NAME } from '../../shared/product';
+import { InterfaceIcon } from '../../shared/InterfaceIcon';
 import { TranslationUsage } from './TranslationUsage';
 
 const INITIAL_STATUS: PageTranslationStatus = {
@@ -108,7 +109,9 @@ export function PopupApp() {
   const statusLabel = isTranslating
     ? `翻译中 ${processed} / ${status.total}`
     : status.state === 'completed'
-      ? '翻译完成'
+      ? hasFailures
+        ? '部分未译'
+        : '翻译完成'
       : status.state === 'stopped'
         ? '翻译已停止'
         : status.state === 'error'
@@ -119,7 +122,7 @@ export function PopupApp() {
   return (
     <main className="popup-shell">
       <header className="popup-header">
-        <img className="brand-mark" src="/icons/icon-32.png" alt="" width={28} height={28} />
+        <img className="brand-mark" src="/icons/icon-128.png" alt="" width={28} height={28} />
         <div>
           <h1>{PRODUCT_FULL_NAME}</h1>
           <p title={modelLabel}>{modelLabel}</p>
@@ -158,6 +161,7 @@ export function PopupApp() {
             disabled={busy}
             onClick={() => void runAction('STOP_TRANSLATION')}
           >
+            <InterfaceIcon name="stop" />
             {isTranslating ? '停止翻译' : '停止自动补译'}
           </button>
         ) : (
@@ -180,6 +184,7 @@ export function PopupApp() {
                 : void runAction(hasFailures ? 'RETRY_FAILED_TRANSLATION' : 'START_TRANSLATION')
             }
           >
+            <InterfaceIcon name={isPdf ? 'panel' : hasFailures ? 'retry' : 'page'} />
             {isPdf
               ? '查看 PDF 译文'
               : hasFailures
@@ -213,21 +218,27 @@ export function PopupApp() {
           disabled={busy || tabId === undefined}
           onClick={() => void runAction('OPEN_PDF_READER')}
         >
+          <InterfaceIcon name="region" />
           PDF 框选
         </button>
       </div>
 
-      {(statusLabel || status.message) && (
-        <section className={`status-card status-card--${status.state}`} aria-live="polite">
-          <span className="status-dot" aria-hidden="true" />
-          <div>
-            {statusLabel && <strong>{statusLabel}</strong>}
-            {status.message && <p>{status.message}</p>}
-          </div>
-        </section>
-      )}
+      <div className="popup-content">
+        {(statusLabel || status.message) && (
+          <section
+            className={`status-card status-card--${status.state === 'completed' && hasFailures ? 'partial' : status.state}`}
+            aria-live="polite"
+          >
+            <span className="status-dot" aria-hidden="true" />
+            <div>
+              {statusLabel && <strong>{statusLabel}</strong>}
+              {status.message && <p>{status.message}</p>}
+            </div>
+          </section>
+        )}
 
-      <TranslationUsage />
+        <TranslationUsage />
+      </div>
     </main>
   );
 }

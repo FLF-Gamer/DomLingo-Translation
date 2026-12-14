@@ -1,4 +1,5 @@
 import type { PageTranslationStatus } from '../messaging/protocol';
+import overlayStyles from './progress-overlay.css?inline';
 import { OVERLAY_INSET, ProgressOverlayPlacement } from './progress-overlay-placement';
 
 export interface ProgressOverlayActions {
@@ -51,12 +52,15 @@ export class TranslationProgressOverlay {
       idle: '准备就绪',
       scanning: '正在识别正文',
       translating: '正在翻译',
-      completed: '翻译完成',
+      completed: status.failed > 0 ? '部分未译' : '翻译完成',
       stopped: '翻译已停止',
       error: '翻译遇到问题',
     };
     const processed = status.translated + status.failed;
-    const progress = status.total > 0 ? Math.round((processed / status.total) * 100) : 0;
+    const progress =
+      status.total > 0
+        ? Math.max(0, Math.min(100, Math.round((processed / status.total) * 100)))
+        : 0;
 
     this.statusElement.textContent = stateLabel[status.state];
     this.countElement.textContent = status.total
@@ -66,10 +70,15 @@ export class TranslationProgressOverlay {
       this.detailElement.textContent = status.message;
     const hasIssue =
       status.state === 'error' || (status.state === 'completed' && status.failed > 0);
+    this.detailToggle.dataset.phase =
+      hasIssue && status.state === 'completed' ? 'partial' : status.state;
     if (hasIssue !== this.showingIssue) this.setDetailsOpen(hasIssue);
     this.showingIssue = hasIssue;
-    this.progressElement.style.width = `${Math.max(0, Math.min(progress, 100))}%`;
-    this.progressElement.parentElement!.hidden = !isTranslating;
+    this.progressElement.style.width = `${progress}%`;
+    const track = this.progressElement.parentElement!;
+    track.hidden = !isTranslating;
+    if (status.total > 0) track.setAttribute('aria-valuenow', String(progress));
+    else track.removeAttribute('aria-valuenow');
     this.stopButton.hidden = !isTranslating && !status.watchingChanges;
     this.stopButton.textContent = isTranslating ? '停止' : '停止补译';
     this.stopButton.title = isTranslating ? '停止翻译' : '停止自动补译';
@@ -111,33 +120,11 @@ export class TranslationProgressOverlay {
     host.dataset.domlingoOverlay = 'true';
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = this.document.createElement('style');
-    style.textContent = `
-      :host { all: initial; }
-      .panel, .panel * { box-sizing: border-box; }
-      .panel { position: fixed; z-index: 2147483647; right: ${OVERLAY_INSET}px; bottom: ${OVERLAY_INSET}px; width: max-content; max-width: min(264px, calc(100% - ${OVERLAY_INSET * 2}px)); max-height: calc(100% - ${OVERLAY_INSET * 2}px); overflow: auto; padding: 3px 5px; border: 1px solid #dce0ea; border-radius: 8px; color: #172033; background: #fff; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.12); font: 12px/16px Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-      .bar, .actions, .status-toggle { display: flex; align-items: center; }
-      .bar { flex-wrap: wrap; gap: 1px 4px; }
-      .actions { flex-wrap: wrap; max-width: 100%; gap: 2px; margin-left: auto; }
-      .actions:not(:has(button:not([hidden]))) { display: none; }
-      button { min-height: 24px; padding: 0 5px; border: 0; border-radius: 4px; color: #4338ca; background: transparent; cursor: pointer; font: inherit; white-space: nowrap; }
-      button:hover { background: #f2f3f7; }
-      .status-toggle { max-width: 100%; gap: 4px; color: #172033; cursor: grab; touch-action: none; user-select: none; }
-      .status-toggle:active { cursor: grabbing; }
-      .status-toggle::after { content: ''; width: 5px; height: 5px; margin: 0 2px 2px; border: solid #667085; border-width: 0 1px 1px 0; transform: rotate(45deg); }
-      .status-toggle[aria-expanded="true"]::after { margin-bottom: -2px; transform: rotate(225deg); }
-      strong { font-weight: 600; }
-      .count { color: #556075; font-variant-numeric: tabular-nums; }
-      .count:empty { display: none; }
-      p { margin: 3px 5px; color: #596579; overflow-wrap: anywhere; }
-      .track { height: 2px; margin: 1px 2px 0; overflow: hidden; border-radius: 2px; background: #e6e6fb; }
-      .progress { width: 0; height: 100%; border-radius: inherit; background: #4f46e5; transition: width 180ms ease; }
-      button[data-action="stop"] { color: #a53528; }
-      button:focus-visible { outline: 2px solid #6366f1; outline-offset: -2px; }
-      [hidden] { display: none; }
-    `;
+    style.textContent = overlayStyles;
 
     const panel = this.document.createElement('section');
-    panel.className = 'panel';
+    panel.className = 'panel domlingo-ui';
+    panel.style.setProperty('--dl-overlay-gap', `${OVERLAY_INSET}px`);
     panel.setAttribute('aria-live', 'polite');
     panel.setAttribute('aria-label', 'DomLingo 翻译进度');
     const bar = this.document.createElement('div');
@@ -161,7 +148,8 @@ export class TranslationProgressOverlay {
     );
     const track = this.document.createElement('div');
     track.className = 'track';
-    track.setAttribute('aria-hidden', 'true');
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', '翻译进度');
     const progressElement = this.document.createElement('div');
     progressElement.className = 'progress';
     track.append(progressElement);

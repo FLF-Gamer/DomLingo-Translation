@@ -31,17 +31,20 @@ function control(type: PopupControlMessage['type']) {
 
 async function inspectProgressBar(page: Page) {
   const cdp = await page.context().newCDPSession(page);
-  const rect = async (selector: string) => {
+  const findInOverlay = async (selector: string) => {
     const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
     const { nodeId } = await cdp.send('DOM.querySelector', {
       nodeId: root.nodeId,
       selector: '[data-domlingo-overlay]',
     });
     const { node } = await cdp.send('DOM.describeNode', { nodeId, pierce: true });
-    const target = await cdp.send('DOM.querySelector', {
+    return cdp.send('DOM.querySelector', {
       nodeId: node.shadowRoots![0]!.nodeId,
       selector,
     });
+  };
+  const rect = async (selector: string) => {
+    const target = await findInOverlay(selector);
     const { model } = await cdp.send('DOM.getBoxModel', target);
     return { x: model.border[0]!, y: model.border[1]!, width: model.width, height: model.height };
   };
@@ -53,7 +56,18 @@ async function inspectProgressBar(page: Page) {
     const { x, y } = await center(selector);
     await page.mouse.click(x, y);
   };
-  return { rect, center, click, cdp };
+  const cssValue = async (selector: string, property: string) => {
+    const { object } = await cdp.send('DOM.resolveNode', await findInOverlay(selector));
+    const { result } = await cdp.send('Runtime.callFunctionOn', {
+      objectId: object.objectId!,
+      functionDeclaration:
+        'function (property) { return getComputedStyle(this).getPropertyValue(property); }',
+      arguments: [{ value: property }],
+      returnByValue: true,
+    });
+    return result.value;
+  };
+  return { rect, center, click, cdp, cssValue };
 }
 
 test.beforeEach(async () => {
@@ -183,7 +197,7 @@ test('the in-page progress bar leaves the article visible and its controls work 
   await page.getByText('查看更多').click();
   await expect.poll(() => requests.flat()).toContain(more);
 
-  const { rect, click, cdp } = await inspectProgressBar(page);
+  const { rect, click, cdp, cssValue } = await inspectProgressBar(page);
   const box = await rect('.panel');
   await testInfo.attach('progress-bounds', {
     body: JSON.stringify(box),
@@ -197,6 +211,21 @@ test('the in-page progress bar leaves the article visible and its controls work 
   expect(box.height).toBeLessThanOrEqual(40);
   expect(Math.round(viewport.width - box.x - box.width)).toBe(8);
   expect(Math.round(viewport.height - box.y - box.height)).toBe(8);
+  expect(await cssValue('.track', 'background-color')).toBe(
+    await cssValue('.panel', 'border-top-color'),
+  );
+  expect(await cssValue('.progress', 'background-color')).not.toBe(
+    await cssValue('.track', 'background-color'),
+  );
+  const hostColor = await page.locator('body').evaluate((el) => getComputedStyle(el).color);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  expect(await cssValue('.panel', 'color-scheme')).toBe('dark');
+  expect(await cssValue('.progress', 'transition-duration')).toBe('0s');
+  expect(await page.locator('body').evaluate((el) => getComputedStyle(el).color)).toBe(hostColor);
+  await page.screenshot({
+    path: testInfo.outputPath('page-progress-dark.png'),
+    clip: { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 },
+  });
   await click('.status-toggle');
   expect((await rect('p')).height).toBeGreaterThan(0);
   await click('.status-toggle');
@@ -215,6 +244,41 @@ test('the in-page progress bar leaves the article visible and its controls work 
   await click('[data-action="restore"]');
   await expect(page.locator('#body')).toHaveText(initial);
   await expect(page.locator('[data-domlingo-overlay]')).toHaveCount(0);
+  await cdp.detach();
+});
+
+test('the bar leaves a fixed site control accessible and returns to its usual corner if it disappears on resize', async () => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const widget = page.getByRole('textbox', { name: '站内搜索' });
+  await page.evaluate(() => {
+    const search = document.createElement('form');
+    search.style.cssText = 'position:fixed;bottom:16px;right:16px;padding:8px;background:white';
+    search.innerHTML = '<input aria-label="站内搜索">';
+    document.body.append(search);
+  });
+  hold = true;
+  await control('START_TRANSLATION');
+  await expect.poll(() => requests.length).toBe(1);
+  const { rect, cdp } = await inspectProgressBar(page);
+  const widgetTop = (await widget.locator('..').boundingBox())!.y;
+  await expect
+    .poll(async () => {
+      const box = await rect('.panel');
+      return Math.round(widgetTop - box.y - box.height);
+    })
+    .toBe(8);
+  await widget.click();
+  await expect(widget).toBeFocused();
+  await widget.locator('..').evaluate((el) => el.remove());
+  await page.setViewportSize({ width: 600, height: 360 });
+  await expect
+    .poll(async () => {
+      const box = await rect('.panel');
+      return Math.round(360 - box.y - box.height);
+    })
+    .toBe(8);
+  hold = false;
+  reply?.();
   await cdp.detach();
 });
 

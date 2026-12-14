@@ -1,0 +1,52 @@
+:root,
+.domlingo-ui {
+  color-scheme: light;
+  --dl-font:
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  --dl-canvas: #f9f9fb;
+  --dl-paper: #fff;
+  --dl-inset: #f0f0f3;
+  --dl-line: #d9d9e0;
+  --dl-control-line: #80838d;
+  --dl-ink: #1c2024;
+  --dl-muted: #60646c;
+  --dl-primary: #272343;
+  --dl-primary-hover: #37315b;
+  --dl-on-primary: #fff;
+  --dl-accent: #5753c6;
+  --dl-focus: #5753c6;
+  --dl-good: #286548;
+  --dl-warn: #855313;
+  --dl-bad: #9f383c;
+  --dl-good-wash: #eaf4ed;
+  --dl-warn-wash: #faf0de;
+  --dl-bad-wash: #f9eaea;
+  --dl-shadow: 0 2px 6px rgb(28 32 36 / 12%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  .domlingo-ui {
+    color-scheme: dark;
+    --dl-canvas: #111113;
+    --dl-paper: #1c1d20;
+    --dl-inset: #272a2d;
+    --dl-line: #363a3f;
+    --dl-control-line: #777b84;
+    --dl-ink: #edeef0;
+    --dl-muted: #b0b4ba;
+    --dl-primary: #5b5bd6;
+    --dl-primary-hover: #5551c9;
+    --dl-on-primary: #fff;
+    --dl-accent: #b1a9ff;
+    --dl-focus: #b1a9ff;
+    --dl-good: #9cdbb4;
+    --dl-warn: #eac17e;
+    --dl-bad: #f6aaaa;
+    --dl-good-wash: #25392e;
+    --dl-warn-wash: #3c3223;
+    --dl-bad-wash: #412c30;
+    --dl-shadow: 0 2px 8px rgb(0 0 0 / 32%);
+  }
+}

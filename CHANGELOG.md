@@ -6,6 +6,10 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- 展开「按服务查看」后，用量明细独立滚动，「PDF 框选」与「翻译当前页面」保持同一行。
+- 弹窗、设置页和网页翻译进度条跟随系统切换浅色和深色外观。进度条会尽量避开网页右下角的固定控件，部分内容翻译失败时显示「部分未译」。
+- 设置页在宽屏上并排显示模型配置和权限。API 地址格式有误或缺少必填项时，直接在对应输入框下方提示。
+
 ## [1.0.0] - 2026-12-03
 
 首个 GitHub 正式版。[完整中文更新说明与升级方法](https://github.com/FLF-Gamer/DomLingo-Translation/releases/tag/v1.0.0)。
