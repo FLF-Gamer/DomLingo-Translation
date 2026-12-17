@@ -66,6 +66,7 @@ test('the native toolbar popup stays compact as token usage changes', async () =
             !!settings &&
             feedback.width > 0 &&
             feedback.top >= 0 &&
+            feedback.top === settings.top &&
             feedback.right <= settings.left &&
             feedback.bottom <= settings.bottom,
           lastProviderVisible:
@@ -94,6 +95,14 @@ test('the native toolbar popup stays compact as token usage changes', async () =
     };
     const collapsed = { ...compact, compactHeight: true, settingsVisible: true };
     await expect.poll(measure).toMatchObject({ ...collapsed, empty: '还没有翻译请求。' });
+    const setTitleSpacing = (spacing: string) =>
+      inspector.evaluate((value) => {
+        const doc = chrome.extension.getViews({ type: 'popup' })[0]!.document;
+        doc.querySelector('h1')!.style.letterSpacing = value;
+      }, spacing);
+    await setTitleSpacing('2px');
+    await expect.poll(measure).toMatchObject(collapsed);
+    await setTitleSpacing('');
     const record = {
       requests: 1,
       total: { value: 39_600, reported: 1 },
