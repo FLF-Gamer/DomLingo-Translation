@@ -89,6 +89,7 @@ Service Worker ── HTTPS/HTTP(loopback) ──► 用户配置的模型 API
 - Content Script 持有 DOM 节点引用和原文，但不持有 API Key；
 - Service Worker 持有配置、权限、网络和缓存能力，但不持有 DOM 引用；
 - Popup 和页面浮层只展示状态，不直接调用模型；
+- Popup 的“反馈”链接在新标签页打开 GitHub 的 `bug_report.yml` 表单，不传递来源网址、正文、模型配置或日志；
 - 网页主世界无法读取扩展内部对象；
 - 模型响应只能作为纯文本写入。
 

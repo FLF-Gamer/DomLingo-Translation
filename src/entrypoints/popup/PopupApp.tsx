@@ -123,8 +123,19 @@ export function PopupApp() {
     <main className="popup-shell">
       <header className="popup-header">
         <img className="brand-mark" src="/icons/icon-128.png" alt="" width={28} height={28} />
-        <div>
+        <div className="popup-heading">
           <h1>{PRODUCT_FULL_NAME}</h1>
+          <a
+            className="feedback-link"
+            href="https://github.com/FLF-Gamer/DomLingo-Translation/issues/new?template=bug_report.yml"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="反馈问题"
+            title="在新标签页打开 GitHub 问题反馈表单"
+          >
+            <InterfaceIcon name="feedback" />
+            反馈
+          </a>
           <p title={modelLabel}>{modelLabel}</p>
         </div>
         <button

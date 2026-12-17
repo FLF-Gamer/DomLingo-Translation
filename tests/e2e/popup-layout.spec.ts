@@ -32,6 +32,7 @@ test('the native toolbar popup stays compact as token usage changes', async () =
         const root = doc.getElementById('root')!;
         const content = doc.querySelector('.popup-content');
         if (!content) return null;
+        const feedback = doc.querySelector('.feedback-link')?.getBoundingClientRect();
         const settings = doc.querySelector('.settings-button')?.getBoundingClientRect();
         const primary = doc.querySelector('.primary-button')?.getBoundingClientRect();
         const actions = [...doc.querySelectorAll('.actions > button')].map((button) =>
@@ -60,6 +61,13 @@ test('the native toolbar popup stays compact as token usage changes', async () =
             content.scrollWidth <= content.clientWidth,
           settingsVisible:
             !!settings && settings.top >= -1 && settings.bottom <= popup.innerHeight + 1,
+          feedbackVisible:
+            !!feedback &&
+            !!settings &&
+            feedback.width > 0 &&
+            feedback.top >= 0 &&
+            feedback.right <= settings.left &&
+            feedback.bottom <= settings.bottom,
           lastProviderVisible:
             !!lastProvider &&
             lastProvider.bottom <= popup.innerHeight + 1 &&
@@ -80,6 +88,7 @@ test('the native toolbar popup stays compact as token usage changes', async () =
       width: 268,
       compactButton: true,
       oneRow: true,
+      feedbackVisible: true,
       fitsWidth: true,
       tutorialVisible: false,
     };
@@ -144,6 +153,33 @@ test('the native toolbar popup stays compact as token usage changes', async () =
       exactTotal: '1,469,135,780 Token',
       numbersIntact: true,
     });
+  } finally {
+    await context.close();
+  }
+});
+
+test('feedback opens the GitHub bug report form in a separate tab', async () => {
+  const extension = resolve('.output/chrome-mv3');
+  const context = await chromium.launchPersistentContext('', {
+    channel: 'chromium',
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  });
+  try {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+    const popup = await context.newPage();
+    await popup.goto(await worker.evaluate(() => chrome.runtime.getURL('popup.html')));
+    await context.route('https://**/*', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>Issue</title>' }),
+    );
+    const feedback = popup.getByRole('link', { name: '反馈问题' });
+    await expect(feedback).toBeVisible();
+    const [form] = await Promise.all([context.waitForEvent('page'), feedback.click()]);
+    await expect(form).toHaveURL(
+      'https://github.com/FLF-Gamer/DomLingo-Translation/issues/new?template=bug_report.yml',
+    );
+    expect(await form.evaluate(() => window.opener === null && document.referrer === '')).toBe(
+      true,
+    );
   } finally {
     await context.close();
   }

@@ -5,6 +5,8 @@ const paths = {
   retry: 'M3 7a5 5 0 1 1 .8 4 M3 3v4h4',
   stop: 'M4.5 4.5h7v7h-7z',
   sliders: 'M2 5h4m4 0h4 M2 11h7m4 0h1 M6 3v4h3V3z M9 9v4h3V9z',
+  feedback:
+    'M4 2.5h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7l-3.5 2.5v-2.6A2 2 0 0 1 2 9.5v-5a2 2 0 0 1 2-2Z M5 6h6 M5 8.5h3.5',
 } as const;
 
 export function InterfaceIcon({ name }: { name: keyof typeof paths }) {
