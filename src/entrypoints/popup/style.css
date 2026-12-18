@@ -36,7 +36,7 @@ button {
   flex-direction: column;
   max-height: inherit;
   gap: 8px;
-  padding-top: 10px;
+  padding-top: 6px;
 }
 
 .popup-header,
@@ -56,10 +56,18 @@ button {
 .popup-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
-.popup-header > div,
+.popup-heading {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 4px;
+}
+
+.popup-heading,
 .status-card > div {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -75,6 +83,7 @@ button {
   font-size: 14px;
   line-height: 18px;
   font-weight: 650;
+  text-wrap: balance;
 }
 
 .popup-header p,
@@ -85,16 +94,32 @@ button {
 }
 
 .popup-header p {
+  grid-column: 1 / -1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
-  line-height: 15px;
+  line-height: 13px;
+}
+
+.feedback-link {
+  display: inline-flex;
+  align-self: start;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  padding-inline: 3px;
+  border-radius: 4px;
+  color: var(--dl-muted);
+  font-size: 12px;
+  line-height: 18px;
+  text-decoration: none;
 }
 
 .brand-mark {
   display: block;
   flex-shrink: 0;
+  margin-inline-end: 4px;
   width: 28px;
   height: 28px;
   object-fit: contain;
@@ -203,6 +228,7 @@ button {
 }
 
 .secondary-button:not(:disabled):hover,
+.feedback-link:hover,
 .settings-button:hover {
   color: var(--dl-ink);
   background: var(--dl-inset);
@@ -371,6 +397,8 @@ button {
 
 .settings-button {
   flex: 0 0 28px;
+  align-self: flex-start;
+  min-height: 24px;
   margin-inline-start: auto;
   padding: 0;
   color: var(--dl-muted);
@@ -378,6 +406,7 @@ button {
 }
 
 .token-usage summary:focus-visible,
+.feedback-link:focus-visible,
 .settings-button:focus-visible,
 .primary-button:focus-visible,
 .secondary-button:focus-visible {
